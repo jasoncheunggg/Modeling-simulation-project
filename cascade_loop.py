@@ -1,9 +1,8 @@
 import numpy as np
 import matplotlib.pyplot as plt
 
-def simulate(liquidations_on, seed=0): #function to toggle liquidations, and setting a seed ensures that the traders are the same for both liquidations on and off
+def simulate(liquidations_on, seed=0, sale_size=0.1): #function to toggle liquidations, and setting a seed ensures that the traders are the same for both liquidations on and off
     #parameters
-    sale_size = 0.1
     lam = 1.0
     mu = 1.0
     dt = 0.01
@@ -57,5 +56,25 @@ plt.plot(times,np.exp(on_history), label="liquidations on")
 plt.xlabel("time")
 plt.ylabel("price")
 plt.title("Price after one large sale, with and without liquidations")
+plt.legend()
+plt.show()
+
+#vary sale sizes to find out how big the shock needs to be before liquidations matter
+#sizes = [0.01,0.02,0.04,0.05,0.07,0.1,0.15,0.2]
+sizes = np.linspace(0.01, 0.2, 20)
+off_fall =[]
+on_fall = []
+
+for i in sizes:
+    off_history, off_n = simulate(False, sale_size=i)
+    on_history, on_n = simulate(True,sale_size=i)
+    off_fall.append(1-np.exp(off_history[-1]))
+    on_fall.append(1-np.exp(on_history[-1]))
+
+plt.plot(sizes, off_fall, marker="o", label="liquidations off")
+plt.plot(sizes, on_fall, marker="o", label="liquidations on")
+plt.xlabel("sale size")
+plt.ylabel("final price fall (fraction)")
+plt.title("Price fall vs sale size")
 plt.legend()
 plt.show()
