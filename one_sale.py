@@ -5,7 +5,7 @@ import matplotlib.pyplot as plt
 #the sell order is filled gradually rather than all in one go
 
 #parameters
-q0 = 0.1 # size of the large sale
+sale_size = 0.1 # size of the large sale
 lam = 1.0 # price impact (lambda)
 mu = 1.0 # selling rate
 dt = 0.01 # time step
@@ -13,7 +13,7 @@ t = 30 # total time
 
 #starting values
 log_price = 0.0 # ln P, so P starts at 1
-backlog = q0 # backlog starts as the whole sale
+backlog = sale_size # backlog starts as the whole sale
 log_price_history = [log_price] # history of log_price, one entry per step
 
 #loop
