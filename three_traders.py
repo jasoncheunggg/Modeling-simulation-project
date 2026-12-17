@@ -1,40 +1,43 @@
+"""Five-minute toy market. Run directly to see the original trace and random trials."""
 import numpy as np
 
-#liquidation chain test with 3 traders
-
-#parameters
-sale_size = 0.1
-lam = 1.0 #price impact
-mu = 1.0 #selling rate
-dt = 1.0 #time step, deliberately big
-t = 5 #no of steps
-
-#traders
-#3 parallel lists, each index represents one trader
-#values are made up for the test, in larger model it would be random values
-liq_level = [-0.05, -0.11, -0.30] #log price at which trader i gets liquidated
-position = [0.02, 0.02, 0.02] #how much trader i sells upon liquidation
-alive = [True, True, True] #whether trader i is still holding
-
-#starting state
-log_price = 0.0 #price starts at 1 (ln(1) = 0)
-backlog = sale_size
-
-#loop
-for i in range(1, t+1):
-    sold = backlog * (1 - np.exp(-mu * dt))
-    backlog = backlog - sold
-    log_price = log_price - lam * sold
-
-    after_sale = backlog #save a copy of backlog
-    liquidated = [] #creates empty list to hold what was caught in this specific step
-    #liquidation check
-    for j in range(len(liq_level)):
-        if alive[j] and log_price <= liq_level[j]:
-            backlog = backlog + position[j] #add liquidated position to backlog to be sold
-            alive[j] = False
-            liquidated.append("ABC"[j]) #adds liquidated trader to empty list
+LEVELS = np.array([-.05, -.11, -.30])
+POSITIONS = np.full(3, .02)
 
 
-    print(i, round(sold,4), round(after_sale,4), round(log_price,4), liquidated, round(backlog,4))
+def simulate_three(levels=LEVELS, positions=POSITIONS, shocks=None, feedback=True):
+    shocks = np.zeros(5) if shocks is None else shocks
+    alive = np.ones(3, dtype=bool)
+    price, backlog = 0., .1
+    trace = []
+    for step, shock in enumerate(shocks,1):
+        sold = backlog * (1-np.exp(-1.))
+        backlog -= sold
+        price += shock - sold
+        hit = alive & (price <= levels) & feedback
+        alive[hit] = False
+        after_sale = backlog
+        backlog += positions[hit].sum()
+        names = [name for name,flag in zip("ABC",hit) if flag]
+        trace.append((step,sold,after_sale,price,names,backlog))
+    return trace
 
+
+def random_three(rng, sigma):
+    levels = LEVELS*rng.uniform(.90,1.10,3)
+    raw = rng.uniform(.5,1.5,3)
+    positions = .06*raw/raw.sum()
+    return levels, positions, rng.normal(0,sigma,5)
+
+
+if __name__ == "__main__":
+    from calibrated import prices
+    for step,sold,after,x,names,end in simulate_three():
+        print(step,round(sold,4),round(after,4),round(x,4),names,round(end,4))
+    sigma = np.median(prices()[:273].std(axis=1,ddof=1))
+    rng = np.random.default_rng(202512)
+    counts = np.zeros(4,dtype=int)
+    for _ in range(2000):
+        trace = simulate_three(*random_three(rng,sigma))
+        counts[sum(len(row[4]) for row in trace)] += 1
+    print("Random trials by number liquidated (0, 1, 2, 3):", counts)
